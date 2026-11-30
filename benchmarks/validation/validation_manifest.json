@@ -1,0 +1,32 @@
+{
+  "protocol": "continuous matched-accuracy trace validation; failed plants are retained",
+  "arguments": {
+    "out": "results_validation_roundoff",
+    "random_systems": 300,
+    "seed": 17,
+    "historical_csv": "riccati_random_benchmark.csv",
+    "dimensions": [
+      4,
+      8,
+      12
+    ],
+    "per_dimension": 50,
+    "dimension_seed": 20261002,
+    "workers": 16
+  },
+  "python": "3.12.3",
+  "numpy": "2.0.2",
+  "scipy": "1.17.1",
+  "inputs_sha256": {
+    "run_paper_validation.py": "6488037dad4c143e38830cf4672b5fa79d201a6835e4b8e31cda07a5feb8504a",
+    "research.py": "430fa3cf9f887862d3504cf831333b104077a11b01026a8ae5ed2e45a6c5d39c",
+    "examples.py": "1801e418e240c89d7665d499bfc5519d98c79227fbaad0d71e672947b9bd390a",
+    "riccati_random_benchmark.csv": "ea15387033b9e2d17a6ef37bc4c6835577070ff63eefa4c4ab3b068077f02176"
+  },
+  "outputs_sha256": {
+    "validation_cases.csv": "61c071204c42b1d5afc727c435e4cd7ca6a2831bf0dcc26917ee4c225b96a239",
+    "historical_replay.csv": "32b235ff86cb19c95d0d6c18d46cbd748fc3e119ebbf56976acf6305898b712e",
+    "systems.npz": "28e6685aab724d33ab71bde8313b26d75caaa21109098c6cbb2fc7fcf46cb5d9",
+    "validation_summary.csv": "8882d6c7f897d94f2ae76b4c9e98384f16f77c0c9c6740a16303d515aef66313"
+  }
+}
