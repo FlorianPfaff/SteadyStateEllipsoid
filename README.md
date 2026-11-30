@@ -1,12 +1,57 @@
-# SteadyStateCombined
+# SteadyStateEllipsoid
 
-Code for evaluating steady-state approximation design in ellipsoidal set-membership filtering.
+Implementation and numerical experiments for *Steady-State Ellipsoidal Filtering:
+Greedy Optimality and Verified Global Design*. The installable package is
+`steady-state-ellipsoid`. Python imports use `steady_state_combined`.
 
-The companion paper/notes/results repository is separate:
+This repository imports the maintained implementation from [SteadyStateCombined
+at `de56ddc`](https://github.com/FlorianPfaff/SteadyStateCombined/tree/de56ddcb054795a68a77feb248e12d1066446b1c).
+The [paper's reference revision](https://github.com/FlorianPfaff/SteadyStateCombined/tree/57fe9798b16ab74cd89045c8c1eb9decfaa697af)
+is `57fe979`.
 
-- `FlorianPfaff/2026-07-SteadyStateCombined-Paper`
+## Reproduce the paper experiments
 
-This repository contains reusable Python code and runnable experiments.
+Run the commands from the repository root. Create a Python 3.12 environment and
+install the dependencies. NumPy, SciPy and python-flint use the versions recorded
+for the paper's certificate checks.
+
+~~~powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
+~~~
+
+On macOS or Linux, use `python3.12 -m venv .venv` and
+`source .venv/bin/activate`, then set both thread limits with
+`export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`.
+
+~~~text
+python -m pip install -r requirements.txt numpy==2.0.2 scipy==1.17.1 python-flint==0.9.0
+python -m pytest
+~~~
+
+If pytest cannot access its default temporary directory on Windows, run
+`python -m pytest --basetemp .venv/pytest-tmp`.
+
+[`benchmarks/validation/`](benchmarks/validation/) holds the original binary
+plant matrices, case table and validation manifest for all 452 systems. The
+runners check the input file hashes before starting. The commands below work
+in PowerShell and Bash once the environment is active.
+
+~~~text
+python examples/run_greedy_mechanisms.py --validation-dir benchmarks/validation --out results_mechanisms --repetitions 10 --dimensions 2 4 8 --seed 20261003 --workers 4
+python examples/run_sdp_crosscheck.py --validation-dir benchmarks/validation --out results_sdp --workers 4
+python examples/run_certified_evaluation.py --validation-dir benchmarks/validation --out results_certified --rtol 0.001 --max-nodes 100000 --max-seconds 1800 --workers 4
+python examples/verify_expanded_archive.py results_certified/certification_manifest.json --validation-dir benchmarks/validation --rtol 0.001 --workers 4
+~~~
+
+The mechanism runner evaluates 810 controlled systems and the 452 archived
+systems. The SDP cross-check and certification runner use the 452 archived
+systems. Certification regenerates the results and records any cases that
+exhaust the per-plant search budget. Use a separate output directory and
+`--cases 5 --workers 1` for a short certification run. The archive checker
+replays the newly generated certificates and tests the 0.1% relative gap.
 
 ## Continuous integration
 
@@ -51,7 +96,8 @@ The later studies need optional extras:
 
 The earlier grid-based gain comparison used different numerical accuracy for the two designs. It overstated the median reduction on the original 300 plants (4.01% versus 2.23% after continuous refinement). The revised paper uses the following protocol, not that legacy number.
 
-Install the optional SciPy solvers and run against the committed historical cohort:
+To regenerate the earlier validation archive, install the SciPy solvers and supply the
+historical acceptance-index CSV from the original research archive.
 
 ```bash
 python -m pip install -e '.[dev,plot,research]'
@@ -224,8 +270,8 @@ The exporter copies CSV files into `../2026-07-SteadyStateCombined-Paper/results
 
 The expanded research modules add greedy-optimality diagnostics, verified
 joint gain/weight trace certificates, and local combined worst-case MSE
-optimization. The expanded manuscript and frozen evaluation archives live
-in the separate paper repository.
+optimization. The archived validation inputs used by the paper experiments are bundled
+under `benchmarks/validation/`.
 The original conference evaluation remains available above.
 
 Install the additional verification and independent SDP backends with:
@@ -234,15 +280,15 @@ Install the additional verification and independent SDP backends with:
 python -m pip install -e '.[dev,plot,research,certification,reference]'
 ```
 
-The certified evaluation reuses the exact archived plants in the paper
-repository. It retains all selected cases, checkpoints each search, and
+The certified evaluation reuses the exact archived plants bundled here. It
+retains all selected cases, checkpoints each search, and
 independently replays every returned certificate. A rerun into the same
 directory resumes each search from its checkpoint; a checkpoint left by a
 failed initialization holds no progress and is replaced by a fresh start:
 
 ```bash
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python examples/run_certified_evaluation.py \
-  --validation-dir ../2026-07-SteadyStateCombined-Paper/results/validation \
+  --validation-dir benchmarks/validation \
   --out results_certified --workers 16
 python -m steady_state_combined.verify_certificate results_certified/certificates/case_0.json.gz
 ```
@@ -259,7 +305,7 @@ Run the paired mechanism study and original-archive diagnostics with:
 
 ```bash
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python examples/run_greedy_mechanisms.py \
-  --validation-dir ../2026-07-SteadyStateCombined-Paper/results/validation \
+  --validation-dir benchmarks/validation \
   --out results_mechanisms --workers 16
 ```
 
@@ -270,14 +316,14 @@ two-adjoint combined-MSE solver, and paired controlled tracking:
 python -m pip install -e '.[dev,plot,research,certification,reference]'
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 python examples/run_combined_mse_evaluation.py \
-  --validation-dir ../2026-07-SteadyStateCombined-Paper/results/validation \
+  --validation-dir benchmarks/validation \
   --out results_combined_mse --workers 12
 python examples/run_controlled_tracking.py \
   --combined-dir results_combined_mse --out results_tracking --workers 8
 python examples/run_combined_sensitivity.py \
   --combined-dir results_combined_mse --out results_sensitivity --workers 12
 python examples/run_sdp_crosscheck.py \
-  --validation-dir ../2026-07-SteadyStateCombined-Paper/results/validation \
+  --validation-dir benchmarks/validation \
   --out results_sdp --workers 12
 python examples/verify_expanded_archive.py \
   results_combined_mse/combined_mse_manifest.json --workers 8
